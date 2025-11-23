@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEL Book Finder</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f9; color: #333; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+        h1 { color: #2a6496; text-align: center; margin-bottom: 20px; }
+        .filters { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 30px; padding: 15px; border: 1px solid #ddd; border-radius: 6px; background-color: #f9f9f9; }
+        .filter-group { display: flex; flex-direction: column; min-width: 200px; }
+        label { font-weight: bold; margin-bottom: 5px; color: #555; }
+        select { padding: 8px; border: 1px solid #ccc; border-radius: 4px; background-color: white; font-size: 14px; }
+        #book-list { display: flex; flex-wrap: wrap; gap: 20px; }
+        .book-card { background-color: #e9eff5; padding: 15px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05); width: calc(33.333% - 14px); min-width: 250px; box-sizing: border-box; }
+        .book-card h3 { color: #3a79ad; margin-top: 0; margin-bottom: 5px; font-size: 18px; }
+        .book-card p { margin: 0; font-size: 14px; line-height: 1.4; }
+        .book-card strong { font-weight: 600; }
+        .no-results { text-align: center; width: 100%; color: #888; padding: 40px; }
+        @media (max-width: 768px) {
+            .book-card { width: calc(50% - 10px); }
+            .filters { flex-direction: column; }
+        }
+        @media (max-width: 480px) {
+            .book-card { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>SEL Book List Finder</h1>
+
+        <div class="filters">
+            <div class="filter-group">
+                <label for="topic-select">SEL Topic:</label>
+                <select id="topic-select">
+                    <option value="">All Topics</option>
+                    </select>
+            </div>
+            <div class="filter-group">
+                <label for="casel-select">CASEL Competency:</label>
+                <select id="casel-select">
+                    <option value="">All CASEL</option>
+                    </select>
+            </div>
+            <div class="filter-group">
+                <label for="sora-select">Available on Sora?:</label>
+                <select id="sora-select">
+                    <option value="">Any Sora Status</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="grade-select">Grade Level:</label>
+                <select id="grade-select">
+                    <option value="">All Grades</option>
+                    <option value="K-2">K-2</option>
+                    <option value="ALL">ALL</option>
+                    </select>
+            </div>
+        </div>
+
+        <div id="book-list">
+            </div>
+    </div>
+
+    <script>
+        // --- START BOOK DATA ---
+        const booksData = JSON.parse(`
+${
+  /* The JSON data is embedded here as a string */
+    "Title": "The Recess Queen",
+    "Author": "Alexis O'Neill",
+    "SEL Topics": "Bullying",
+    "CASEL": "Relationship Skills",
+    "On Sora?": "Yes",
+    "Grade Level Recommendation": "ALL"
+  },]`
+)}`);
+        // --- END BOOK DATA ---
+
+        const bookListContainer = document.getElementById('book-list');
+        const topicSelect = document.getElementById('topic-select');
+        const caselSelect = document.getElementById('casel-select');
+        const soraSelect = document.getElementById('sora-select');
+        const gradeSelect = document.getElementById('grade-select');
+
+        // Helper function to get unique, sorted values
+        function getUniqueValues(key) {
+            const values = new Set();
+            booksData.forEach(book => {
+                if (book[key]) {
+                    book[key].split(',').forEach(val => {
+                        // Clean up spaces and only add non-empty values
+                        const cleanVal = val.trim();
+                        if (cleanVal) values.add(cleanVal);
+                    });
+                }
+            });
+            return Array.from(values).sort();
+        }
+
+        // Populate dynamic filters
+        function populateFilters() {
+            // SEL Topics
+            const selTopics = getUniqueValues('SEL Topics');
+            selTopics.forEach(topic => {
+                const option = document.createElement('option');
+                option.value = topic;
+                option.textContent = topic;
+                topicSelect.appendChild(option);
+            });
+
+            // CASEL Competencies
+            const caselCompetencies = getUniqueValues('CASEL');
+            caselCompetencies.forEach(casel => {
+                const option = document.createElement('option');
+                option.value = casel;
+                option.textContent = casel;
+                caselSelect.appendChild(option);
+            });
+        }
+
+        // Render books based on filters
+        function renderBooks() {
+            const selectedTopic = topicSelect.value;
+            const selectedCasel = caselSelect.value;
+            const selectedSora = soraSelect.value;
+            const selectedGrade = gradeSelect.value;
+
+            const filteredBooks = booksData.filter(book => {
+                // Topic Filter
+                const topicMatch = !selectedTopic || book['SEL Topics'].includes(selectedTopic);
+
+                // CASEL Filter
+                const caselMatch = !selectedCasel || book['CASEL'].includes(selectedCasel);
+
+                // Sora Filter
+                const soraMatch = !selectedSora || book['On Sora?'] === selectedSora;
+
+                // Grade Filter
+                const gradeMatch = !selectedGrade || book['Grade Level Recommendation'] === selectedGrade;
+
+                return topicMatch && caselMatch && soraMatch && gradeMatch;
+            });
+
+            bookListContainer.innerHTML = '';
+
+            if (filteredBooks.length === 0) {
+                bookListContainer.innerHTML = '<div class="no-results">No books match your current filters.</div>';
+                return;
+            }
+
+            filteredBooks.forEach(book => {
+                const card = document.createElement('div');
+                card.classList.add('book-card');
+                card.innerHTML = `
+                    <h3>${book.Title}</h3>
+                    <p><strong>Author:</strong> ${book.Author}</p>
+                    <p><strong>SEL Topics:</strong> ${book['SEL Topics']}</p>
+                    <p><strong>CASEL:</strong> ${book.CASEL}</p>
+                    <p><strong>On Sora?:</strong> ${book['On Sora?']}</p>
+                    <p><strong>Grade Level:</strong> ${book['Grade Level Recommendation']}</p>
+                `;
+                bookListContainer.appendChild(card);
+            });
+        }
+
+        // Attach event listeners
+        topicSelect.addEventListener('change', renderBooks);
+        caselSelect.addEventListener('change', renderBooks);
+        soraSelect.addEventListener('change', renderBooks);
+        gradeSelect.addEventListener('change', renderBooks);
+
+        // Initial load
+        populateFilters();
+        renderBooks();
+
+    </script>
+</body>
+</html>
+
